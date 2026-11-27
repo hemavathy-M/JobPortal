@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>My Applications — JobPortal</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        :root {
+            --primary:#5d4037; --primary-dk:#3e2723; --primary-lt:#8d6e63;
+            --accent:#ff8a65; --bg:#faf7f4; --card:#ffffff;
+            --text:#2c1810; --muted:#8a7060; --border:#e8ddd5;
+            --radius:12px;
+            --shadow:0 2px 12px rgba(93,64,55,.10);
+            --shadow-lg:0 8px 32px rgba(93,64,55,.18);
+        }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+        nav { background:var(--primary); padding:0 40px; height:64px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+        .nav-brand { font-family:'Playfair Display',serif; color:#fff; font-size:22px; }
+        .nav-links { display:flex; gap:8px; align-items:center; }
+        .nav-links a { color:rgba(255,255,255,.85); text-decoration:none; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; transition:background .2s; }
+        .nav-links a:hover { background:rgba(255,255,255,.15); color:#fff; }
+        .nav-links a.active { background:rgba(255,255,255,.2); color:#fff; }
+
+        .page-header { background:linear-gradient(135deg,var(--primary) 0%,var(--primary-lt) 100%); padding:48px 40px 40px; color:white; }
+        .page-header h1 { font-family:'Playfair Display',serif; font-size:34px; margin-bottom:8px; }
+        .page-header p { opacity:.85; font-size:15px; }
+
+        .container { max-width:800px; margin:0 auto; padding:40px 24px; }
+
+        /* EMAIL SEARCH */
+        .search-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:24px 28px; margin-bottom:28px; box-shadow:var(--shadow); }
+        .search-card label { display:block; font-size:13px; font-weight:600; margin-bottom:8px; color:var(--text); }
+        .search-row { display:flex; gap:10px; }
+        .search-row input { flex:1; padding:11px 14px; border:1.5px solid var(--border); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; transition:border .2s; }
+        .search-row input:focus { outline:none; border-color:var(--primary); }
+        .btn-search { padding:11px 22px; background:var(--primary); color:white; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s; }
+        .btn-search:hover { background:var(--primary-dk); }
+
+        /* APPLICATION CARDS */
+        .app-list { display:flex; flex-direction:column; gap:16px; }
+        .app-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:24px 28px; box-shadow:var(--shadow); position:relative; overflow:hidden; }
+        .app-card::before { content:''; position:absolute; left:0;top:0;bottom:0; width:4px; background:linear-gradient(to bottom,var(--primary),var(--accent)); }
+
+        .app-job-title { font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:var(--primary-dk); margin-bottom:6px; }
+        .app-meta { font-size:13px; color:var(--muted); margin-bottom:14px; }
+
+        .app-detail-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+        .badge { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:20px; font-size:12px; font-weight:500; }
+        .badge-submitted { background:#e3f2fd; color:#1565c0; }
+        .badge-resume { background:#e8f5e9; color:#2e7d32; }
+        .badge-no-resume { background:#fafafa; color:var(--muted); border:1px solid var(--border); }
+
+        .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+        .empty-state .icon { font-size:48px; margin-bottom:12px; }
+        .empty-state h3 { font-size:18px; color:var(--text); margin-bottom:6px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <span class="nav-brand">&#128188; JobPortal</span>
+    <div class="nav-links">
+        <a th:href="@{/jobs}">Browse Jobs</a>
+        <a th:href="@{/my-applications}" class="active">My Applications</a>
+        <a th:href="@{/logout}">Sign Out</a>
+    </div>
+</nav>
+
+<div class="page-header">
+    <h1>My Applications</h1>
+    <p>Track all the positions you've applied to.</p>
+</div>
+
+<div class="container">
+    <!-- EMAIL LOOKUP -->
+    <div class="search-card">
+        <label>Enter your email to view your applications</label>
+        <form th:action="@{/my-applications}" method="get">
+            <div class="search-row">
+                <input type="email" name="email" placeholder="you@email.com"
+                       th:value="${email}" required>
+                <button type="submit" class="btn-search">&#128269; Search</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- RESULTS -->
+    <div th:if="${applications != null}">
+        <div th:if="${#lists.isEmpty(applications)}" class="empty-state">
+            <div class="icon">&#128203;</div>
+            <h3>No applications found</h3>
+            <p>You haven't applied to any jobs with this email yet.</p>
+        </div>
+
+        <div class="app-list" th:if="${!#lists.isEmpty(applications)}">
+            <div th:each="app : ${applications}" class="app-card">
+                <div class="app-job-title" th:text="${app.job.title}">Job Title</div>
+                <div class="app-meta">Applied &bull; <span th:text="${app.applicantEmail}">email</span></div>
+                <div class="app-detail-row">
+                    <span class="badge badge-submitted">&#10003; Submitted</span>
+                    <span th:if="${app.resumePath != null and !#strings.isEmpty(app.resumePath)}"
+                          class="badge badge-resume">&#128196; Resume Uploaded</span>
+                    <span th:if="${app.resumePath == null or #strings.isEmpty(app.resumePath)}"
+                          class="badge badge-no-resume">No Resume</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

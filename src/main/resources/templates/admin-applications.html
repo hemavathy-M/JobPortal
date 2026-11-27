@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>All Applications – JobPortal Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --brown-dark: #3b1f0f; --brown-mid: #5c2d0e; --accent: #e8622a;
+      --cream: #faf6f1; --cream-dark: #f0e8de; --card-bg: #ffffff;
+      --text-dark: #1c1008; --text-light: #9a7060;
+      --border: #e8d8cc; --shadow: 0 2px 12px rgba(59,31,15,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text-dark); }
+    .topbar { background: var(--brown-dark); padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(0,0,0,0.25); }
+    .topbar .brand { font-family: 'Playfair Display', serif; font-size: 22px; color: #fff; text-decoration: none; }
+    .topbar .brand span { color: var(--accent); }
+    .topbar nav { display: flex; gap: 4px; align-items: center; }
+    .topbar nav a { color: #d4b8a8; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+    .topbar nav a:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .topbar nav a.active { background: var(--accent); color: #fff; }
+    .topbar .logout-btn { margin-left: 12px; background: transparent; border: 1.5px solid rgba(255,255,255,0.25); color: #d4b8a8; padding: 7px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; text-decoration: none; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .topbar .logout-btn:hover { border-color: #fff; color: #fff; }
+    .page { max-width: 1200px; margin: 0 auto; padding: 36px 32px; }
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--brown-dark); }
+    .page-header p { color: var(--text-light); margin-top: 6px; font-size: 14px; }
+    .table-wrap { background: var(--card-bg); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--brown-dark); }
+    thead th { padding: 14px 18px; text-align: left; color: #e8d4c4; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; }
+    tbody td { padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--cream-dark); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fdf8f5; }
+    .sub { color: var(--text-light); font-size: 12px; margin-top: 3px; }
+    .status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .status-pending  { background: #fef3d8; color: #7a5000; }
+    .status-selected { background: #d8f0e4; color: #1a5c38; }
+    .status-rejected { background: #fde8e8; color: #7a1818; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-light); }
+    .empty .empty-icon { font-size: 40px; display: block; margin-bottom: 12px; opacity: 0.5; }
+    .count-badge { background: var(--cream-dark); color: var(--brown-mid); font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 20px; margin-left: 10px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="brand" href="/admin/dashboard">Job<span>Portal</span> <small style="font-size:13px;opacity:0.6;font-family:'DM Sans',sans-serif;font-weight:500;">Admin</small></a>
+  <nav>
+    <a href="/admin/dashboard">Dashboard</a>
+    <a href="/admin/users">Users</a>
+    <a href="/admin/employers">Employers</a>
+    <a href="/admin/jobs">Jobs</a>
+    <a href="/admin/applications" class="active">Applications</a>
+    <a href="/logout" class="logout-btn">Sign Out</a>
+  </nav>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>📄 All Applications <span class="count-badge" th:text="${applications.size()} + ' total'">0 total</span></h1>
+    <p>Every application submitted across all jobs on the platform.</p>
+  </div>
+
+  <div class="table-wrap" th:if="${!applications.isEmpty()}">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Applicant</th>
+          <th>Job Title</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="app, i : ${applications}">
+          <td th:text="${i.count}" style="color:var(--text-light);font-weight:600;">1</td>
+          <td>
+            <strong th:text="${app.applicant_name}">John Doe</strong>
+            <div class="sub" th:text="${app.applicant_email}">john@example.com</div>
+          </td>
+          <td th:text="${app.job_title}">Software Engineer</td>
+          <td>
+            <span class="status"
+                  th:classappend="${app.status == 'SELECTED'} ? 'status-selected' :
+                                   (${app.status == 'REJECTED'} ? 'status-rejected' : 'status-pending')"
+                  th:text="${app.status}">PENDING</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="empty" th:if="${applications.isEmpty()}">
+    <span class="empty-icon">📄</span>
+    No applications submitted yet.
+  </div>
+</div>
+
+</body>
+</html>

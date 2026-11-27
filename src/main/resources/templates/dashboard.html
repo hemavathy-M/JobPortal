@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Dashboard — JobPortal</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        :root {
+            --primary:#5d4037; --primary-dk:#3e2723; --primary-lt:#8d6e63;
+            --accent:#ff8a65; --bg:#faf7f4; --card:#ffffff;
+            --text:#2c1810; --muted:#8a7060; --border:#e8ddd5;
+            --radius:12px;
+            --shadow:0 2px 12px rgba(93,64,55,.10);
+            --shadow-lg:0 8px 32px rgba(93,64,55,.18);
+        }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+        nav { background:var(--primary); padding:0 40px; height:64px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+        .nav-brand { font-family:'Playfair Display',serif; color:#fff; font-size:22px; }
+        .nav-links { display:flex; gap:8px; align-items:center; }
+        .nav-links a { color:rgba(255,255,255,.85); text-decoration:none; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; transition:background .2s; }
+        .nav-links a:hover { background:rgba(255,255,255,.15); color:#fff; }
+        .nav-links a.btn-cta { background:var(--accent); color:white; }
+        .nav-links a.btn-cta:hover { background:#f4511e; }
+
+        /* HERO */
+        .hero { background:linear-gradient(135deg,var(--primary-dk) 0%,var(--primary) 70%); padding:56px 48px; color:white; position:relative; overflow:hidden; }
+        .hero::after { content:''; position:absolute; right:-80px;top:-80px; width:300px;height:300px; border-radius:50%; background:rgba(255,255,255,.05); }
+        .hero-content { position:relative; z-index:1; max-width:1100px; margin:0 auto; }
+        .hero h1 { font-family:'Playfair Display',serif; font-size:36px; margin-bottom:10px; }
+        .hero p { font-size:16px; opacity:.8; }
+
+        /* STATS */
+        .stats-section { max-width:1100px; margin:0 auto; padding:32px 24px 0; }
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:20px; }
+        .stat-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:24px 28px; box-shadow:var(--shadow); display:flex; align-items:center; gap:16px; }
+        .stat-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+        .stat-icon.brown  { background:#efebe9; }
+        .stat-icon.orange { background:#fff3e0; }
+        .stat-icon.green  { background:#e8f5e9; }
+        .stat-icon.blue   { background:#e3f2fd; }
+        .stat-icon.red    { background:#ffebee; }
+        .stat-num { font-family:'Playfair Display',serif; font-size:28px; font-weight:700; color:var(--primary); line-height:1; }
+        .stat-num.green { color:#2e7d32; }
+        .stat-num.red   { color:#c62828; }
+        .stat-label { font-size:13px; color:var(--muted); margin-top:2px; }
+
+        /* JOBS TABLE */
+        .main-section { max-width:1100px; margin:0 auto; padding:32px 24px 48px; }
+        .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+        .section-header h2 { font-family:'Playfair Display',serif; font-size:22px; color:var(--primary-dk); }
+        .btn { padding:10px 20px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; border:none; transition:all .2s; font-family:'DM Sans',sans-serif; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-primary:hover { background:var(--primary-dk); transform:translateY(-1px); }
+
+        .jobs-table { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow); overflow:hidden; }
+        .table-header { display:grid; grid-template-columns:1fr 2fr 1fr 1fr 160px; gap:16px; padding:14px 24px; background:var(--bg); border-bottom:1px solid var(--border); font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+        .table-row { display:grid; grid-template-columns:1fr 2fr 1fr 1fr 160px; gap:16px; padding:16px 24px; border-bottom:1px solid var(--border); align-items:center; transition:background .15s; }
+        .table-row:last-child { border-bottom:none; }
+        .table-row:hover { background:#faf7f4; }
+        .job-title-cell { font-weight:600; color:var(--primary-dk); font-size:15px; }
+        .job-desc-cell { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .salary-cell { font-size:14px; font-weight:500; color:#2e7d32; }
+        .skills-cell { font-size:12px; }
+        .skill-tag { display:inline-block; padding:3px 10px; background:#fff3e0; color:#e65100; border-radius:12px; font-size:11px; font-weight:500; margin:2px; }
+        .actions-cell { display:flex; gap:8px; }
+        .btn-sm { padding:7px 14px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; border:none; transition:all .2s; font-family:'DM Sans',sans-serif; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+        .btn-view { background:#e3f2fd; color:#1565c0; }
+        .btn-view:hover { background:#bbdefb; }
+        .btn-del { background:#fff; color:#c62828; border:1.5px solid #ef9a9a; }
+        .btn-del:hover { background:#ffebee; }
+
+        .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+        .empty-state .icon { font-size:48px; margin-bottom:12px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <span class="nav-brand">&#128188; JobPortal</span>
+    <div class="nav-links">
+        <a th:href="@{/jobs}">All Jobs</a>
+        <a th:href="@{/add-job}" class="btn-cta">+ Post Job</a>
+        <a th:href="@{/logout}">Sign Out</a>
+    </div>
+</nav>
+
+<div class="hero">
+    <div class="hero-content">
+        <h1>HR Dashboard &#128084;</h1>
+        <p>Manage job postings and review applicants from one place.</p>
+    </div>
+</div>
+
+<div class="stats-section">
+    <div class="stats-grid">
+
+        <!-- Card 1: Active Jobs -->
+        <div class="stat-card">
+            <div class="stat-icon brown">&#128188;</div>
+            <div>
+                <div class="stat-num" th:text="${#lists.size(jobs)}">0</div>
+                <div class="stat-label">Active Jobs</div>
+            </div>
+        </div>
+
+        <!-- Card 2: Total Applications -->
+        <div class="stat-card">
+            <div class="stat-icon orange">&#128203;</div>
+            <div>
+                <div class="stat-num" th:text="${totalApplications != null ? totalApplications : 0}">0</div>
+                <div class="stat-label">Total Applications</div>
+            </div>
+        </div>
+
+        <!-- Card 3: Resumes Received -->
+        <div class="stat-card">
+            <div class="stat-icon blue">&#128196;</div>
+            <div>
+                <div class="stat-num" th:text="${resumeCount != null ? resumeCount : 0}">0</div>
+                <div class="stat-label">Resumes Received</div>
+            </div>
+        </div>
+
+        <!-- Card 4: Selected -->
+        <div class="stat-card">
+            <div class="stat-icon green">&#9989;</div>
+            <div>
+                <div class="stat-num green" th:text="${selectedCount != null ? selectedCount : 0}">0</div>
+                <div class="stat-label">Selected</div>
+            </div>
+        </div>
+
+        <!-- Card 5: Rejected -->
+        <div class="stat-card">
+            <div class="stat-icon red">&#10060;</div>
+            <div>
+                <div class="stat-num red" th:text="${rejectedCount != null ? rejectedCount : 0}">0</div>
+                <div class="stat-label">Rejected</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="main-section">
+    <div class="section-header">
+        <h2>Posted Jobs</h2>
+        <a th:href="@{/add-job}" class="btn btn-primary">+ Post New Job</a>
+    </div>
+
+    <div class="jobs-table">
+        <div class="table-header">
+            <div>Title</div>
+            <div>Description</div>
+            <div>Salary</div>
+            <div>Skills</div>
+            <div>Actions</div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(jobs)}" class="empty-state">
+            <div class="icon">&#128203;</div>
+            <p>No jobs posted yet.
+                <a th:href="@{/add-job}" style="color:var(--primary);font-weight:600;">
+                    Post your first job &#8594;
+                </a>
+            </p>
+        </div>
+
+        <div th:each="job : ${jobs}" class="table-row">
+            <div class="job-title-cell" th:text="${job.title}">Title</div>
+            <div class="job-desc-cell" th:text="${job.description}">Desc</div>
+            <div class="salary-cell">&#8377;<span th:text="${job.salary}">0</span></div>
+            <div class="skills-cell">
+                <span th:each="skill : ${#strings.arraySplit(job.skills, ',')}"
+                      class="skill-tag" th:text="${skill.trim()}">Skill</span>
+            </div>
+            <div class="actions-cell">
+                <a th:href="@{'/applicants/' + ${job.id}}" class="btn-sm btn-view">&#128101; Applicants</a>
+                <a th:href="@{'/deleteJob/' + ${job.id}}" class="btn-sm btn-del"
+                   onclick="return confirm('Delete this job?')">&#128465;</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+<!-- ============================================================
+     JOBPORTAL CHATBOT WIDGET
+     Paste this snippet just before the closing </body> tag
+     in any HTML/Thymeleaf template (e.g. dashboard.html,
+     jobs.html, login.html, etc.)
+     ============================================================ -->
+
+<!-- ── Chatbot Styles ── -->
+<style>
+  /* ---------- variables ---------- */
+  :root {
+    --cb-primary:   #1a56db;
+    --cb-primary-d: #1e429f;
+    --cb-accent:    #f0f4ff;
+    --cb-white:     #ffffff;
+    --cb-text:      #1f2937;
+    --cb-muted:     #6b7280;
+    --cb-border:    #e5e7eb;
+    --cb-radius:    14px;
+    --cb-shadow:    0 8px 30px rgba(26,86,219,.18);
+    --cb-bot-bg:    #f0f4ff;
+    --cb-user-bg:   #1a56db;
+  }
+
+  /* ---------- fab button ---------- */
+  #cb-fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: var(--cb-primary);
+    border: none;
+    cursor: pointer;
+    box-shadow: var(--cb-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9998;
+    transition: transform .2s, background .2s;
+  }
+  #cb-fab:hover { background: var(--cb-primary-d); transform: scale(1.08); }
+  #cb-fab svg   { width: 26px; height: 26px; fill: #fff; }
+
+  /* badge */
+  #cb-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 18px; height: 18px;
+    background: #ef4444;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* ---------- chat window ---------- */
+  #cb-window {
+    position: fixed;
+    bottom: 98px;
+    right: 28px;
+    width: 360px;
+    max-height: 520px;
+    background: var(--cb-white);
+    border-radius: var(--cb-radius);
+    box-shadow: 0 12px 40px rgba(0,0,0,.16);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 9999;
+    transform: scale(.85) translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  #cb-window.cb-open {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ---------- header ---------- */
+  #cb-header {
+    background: var(--cb-primary);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #cb-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  #cb-header-info { flex: 1; }
+  #cb-header-info h4 {
+    margin: 0; color: #fff;
+    font-size: 14px; font-weight: 600;
+  }
+  #cb-header-info span {
+    font-size: 11px; color: rgba(255,255,255,.75);
+  }
+  #cb-online-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%; background: #4ade80;
+    display: inline-block; margin-right: 4px;
+  }
+  #cb-close-btn {
+    background: none; border: none;
+    color: rgba(255,255,255,.8); cursor: pointer;
+    font-size: 20px; line-height: 1;
+    padding: 0 4px;
+    transition: color .15s;
+  }
+  #cb-close-btn:hover { color: #fff; }
+
+  /* ---------- messages ---------- */
+  #cb-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #f9fafb;
+  }
+  #cb-messages::-webkit-scrollbar { width: 4px; }
+  #cb-messages::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+  .cb-msg {
+    display: flex;
+    gap: 8px;
+    max-width: 88%;
+    animation: cbSlideIn .2s ease;
+  }
+  @keyframes cbSlideIn {
+    from { opacity:0; transform: translateY(8px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .cb-msg.cb-bot  { align-self: flex-start; }
+  .cb-msg.cb-user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .cb-msg-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--cb-primary);
+    color: #fff;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+
+  .cb-bubble {
+    padding: 9px 13px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--cb-text);
+  }
+  .cb-bot  .cb-bubble {
+    background: var(--cb-bot-bg);
+    border-bottom-left-radius: 4px;
+  }
+  .cb-user .cb-bubble {
+    background: var(--cb-user-bg);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .cb-bubble b { font-weight: 600; }
+
+  /* typing indicator */
+  .cb-typing .cb-bubble {
+    display: flex; gap: 5px; align-items: center;
+    padding: 12px 16px;
+  }
+  .cb-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--cb-primary);
+    opacity: .4;
+    animation: cbBounce 1.2s infinite;
+  }
+  .cb-dot:nth-child(2) { animation-delay: .2s; }
+  .cb-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes cbBounce {
+    0%,80%,100% { transform: translateY(0); opacity:.4; }
+    40%          { transform: translateY(-6px); opacity:1; }
+  }
+
+  /* ---------- quick replies ---------- */
+  #cb-quick-btns {
+    padding: 6px 12px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #f9fafb;
+  }
+  .cb-quick {
+    padding: 5px 11px;
+    border: 1.5px solid var(--cb-primary);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--cb-primary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+  }
+  .cb-quick:hover { background: var(--cb-primary); color: #fff; }
+
+  /* ---------- input bar ---------- */
+  #cb-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--cb-border);
+    background: #fff;
+    flex-shrink: 0;
+  }
+  #cb-input {
+    flex: 1;
+    border: 1.5px solid var(--cb-border);
+    border-radius: 22px;
+    padding: 8px 14px;
+    font-size: 13.5px;
+    outline: none;
+    color: var(--cb-text);
+    transition: border-color .15s;
+    font-family: inherit;
+  }
+  #cb-input:focus { border-color: var(--cb-primary); }
+  #cb-send {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--cb-primary);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background .15s, transform .1s;
+  }
+  #cb-send:hover  { background: var(--cb-primary-d); }
+  #cb-send:active { transform: scale(.92); }
+  #cb-send svg    { width: 16px; height: 16px; fill: #fff; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 420px) {
+    #cb-window { width: calc(100vw - 24px); right: 12px; bottom: 82px; }
+    #cb-fab    { right: 16px; bottom: 16px; }
+  }
+</style>
+
+<!-- ── FAB Button ── -->
+<button id="cb-fab" onclick="cbToggle()" aria-label="Open Chatbot">
+  <!-- chat icon -->
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 2H4C2.9 2 2 2.9 2 4v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2
+             10H6V9h12v3zm0-4H6V5h12v3z"/>
+  </svg>
+  <span id="cb-badge">1</span>
+</button>
+
+<!-- ── Chat Window ── -->
+<div id="cb-window" role="dialog" aria-label="JobPortal Assistant">
+
+  <!-- Header -->
+  <div id="cb-header">
+    <div id="cb-avatar">🤖</div>
+    <div id="cb-header-info">
+      <h4>JobPortal Assistant</h4>
+      <span><span id="cb-online-dot"></span>Online • Ready to help</span>
+    </div>
+    <button id="cb-close-btn" onclick="cbToggle()" aria-label="Close chat">✕</button>
+  </div>
+
+  <!-- Messages -->
+  <div id="cb-messages"></div>
+
+  <!-- Quick Reply Buttons -->
+  <div id="cb-quick-btns">
+    <button class="cb-quick" onclick="cbQuick('Find Jobs')">🔍 Find Jobs</button>
+    <button class="cb-quick" onclick="cbQuick('How to Apply')">📝 How to Apply</button>
+    <button class="cb-quick" onclick="cbQuick('Register')">✅ Register</button>
+    <button class="cb-quick" onclick="cbQuick('Track Application')">📋 My Applications</button>
+    <button class="cb-quick" onclick="cbQuick('Post a Job')">🏢 Post a Job</button>
+    <button class="cb-quick" onclick="cbQuick('Contact Support')">📞 Support</button>
+  </div>
+
+  <!-- Input Bar -->
+  <div id="cb-input-bar">
+    <input id="cb-input" type="text" placeholder="Ask me anything…"
+           onkeydown="if(event.key==='Enter') cbSend()" maxlength="300" />
+    <button id="cb-send" onclick="cbSend()" aria-label="Send">
+      <!-- send icon -->
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ── Chatbot JavaScript ── -->
+<script>
+(function () {
+  "use strict";
+
+  /* ── State ─────────────────────────────────────── */
+  let isOpen = false;
+
+  const win     = document.getElementById("cb-window");
+  const msgs    = document.getElementById("cb-messages");
+  const input   = document.getElementById("cb-input");
+  const badge   = document.getElementById("cb-badge");
+
+  /* ── Toggle ────────────────────────────────────── */
+  window.cbToggle = function () {
+    isOpen = !isOpen;
+    win.classList.toggle("cb-open", isOpen);
+    badge.style.display = "none";          // hide badge on open
+    if (isOpen) {
+      setTimeout(() => input.focus(), 280);
+    }
+  };
+
+  /* ── Send (from input box) ─────────────────────── */
+  window.cbSend = function () {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    cbDispatch(text);
+  };
+
+  /* ── Quick reply ───────────────────────────────── */
+  window.cbQuick = function (text) {
+    cbDispatch(text);
+  };
+
+  /* ── Core dispatcher ───────────────────────────── */
+  function cbDispatch(text) {
+    appendMsg("user", text);
+    showTyping();
+
+    fetch("/chatbot/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    })
+    .then(function (res) {
+      if (!res.ok) throw new Error("Server error " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      removeTyping();
+      appendMsg("bot", data.reply || "Sorry, I could not get a response.");
+    })
+    .catch(function () {
+      removeTyping();
+      appendMsg("bot",
+        "⚠️ I'm having trouble connecting right now. " +
+        "Please try again in a moment or contact support.");
+    });
+  }
+
+  /* ── Append a message bubble ───────────────────── */
+  function appendMsg(role, html) {
+    const wrap = document.createElement("div");
+    wrap.className = "cb-msg cb-" + role;
+
+    if (role === "bot") {
+      const icon = document.createElement("div");
+      icon.className = "cb-msg-icon";
+      icon.textContent = "🤖";
+      wrap.appendChild(icon);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = "cb-bubble";
+    bubble.innerHTML = html;           // allows <b> tags from backend
+    wrap.appendChild(bubble);
+
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  /* ── Typing indicator ──────────────────────────── */
+  function showTyping() {
+    const wrap = document.createElement("div");
+    wrap.className = "cb-msg cb-bot cb-typing";
+    wrap.id = "cb-typing-indicator";
+
+    const icon = document.createElement("div");
+    icon.className = "cb-msg-icon";
+    icon.textContent = "🤖";
+    wrap.appendChild(icon);
+
+    const bubble = document.createElement("div");
+    bubble.className = "cb-bubble";
+    for (let i = 0; i < 3; i++) {
+      const dot = document.createElement("span");
+      dot.className = "cb-dot";
+      bubble.appendChild(dot);
+    }
+    wrap.appendChild(bubble);
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById("cb-typing-indicator");
+    if (el) el.remove();
+  }
+
+  /* ── Welcome message on first load ────────────── */
+  window.addEventListener("DOMContentLoaded", function () {
+    appendMsg("bot",
+      "👋 Hi there! I'm your <b>JobPortal Assistant</b>.<br>" +
+      "I can help you find jobs, apply, manage your account, and more.<br>" +
+      "What would you like to do today?"
+    );
+  });
+
+})();
+</script>
+<!-- ============================================================
+     END OF CHATBOT WIDGET
+     ============================================================ -->
+</body>
+</html>

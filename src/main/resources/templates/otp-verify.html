@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>OTP Verification — JobPortal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --primary:    #5d4037;
+            --primary-dk: #3e2723;
+            --primary-lt: #8d6e63;
+            --accent:     #ff8a65;
+            --bg:         #faf7f4;
+            --card:       #ffffff;
+            --text:       #2c1810;
+            --muted:      #8a7060;
+            --border:     #e8ddd5;
+            --success:    #2e7d32;
+            --error:      #c62828;
+            --radius:     14px;
+            --shadow:     0 4px 24px rgba(93,64,55,.13);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* subtle background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(93,64,55,.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,138,101,.07) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* ── CARD ─────────────────────────────────────────────────────── */
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 420px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-top {
+            background: linear-gradient(135deg, var(--primary-dk), var(--primary), var(--primary-lt));
+            padding: 36px 32px 32px;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-top::after {
+            content: '';
+            position: absolute;
+            bottom: -40px; right: -40px;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.07);
+        }
+
+        .shield-icon {
+            width: 60px; height: 60px;
+            background: rgba(255,255,255,.15);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 16px;
+            position: relative; z-index: 1;
+        }
+        .card-top h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            margin-bottom: 6px;
+            position: relative; z-index: 1;
+        }
+        .card-top p {
+            font-size: 14px;
+            opacity: .8;
+            position: relative; z-index: 1;
+        }
+
+        .card-body { padding: 32px; }
+
+        /* ── STEPS ────────────────────────────────────────────────────── */
+        /* Step 1 = enter email, Step 2 = enter OTP */
+        #step2 { display: none; }
+
+        /* ── FORM ELEMENTS ────────────────────────────────────────────── */
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 8px;
+        }
+        .form-group input[type="email"],
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 13px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            color: var(--text);
+            background: var(--bg);
+            transition: border .2s, background .2s;
+            -webkit-appearance: none;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+        }
+
+        /* ── OTP BOXES ────────────────────────────────────────────────── */
+        .otp-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .otp-box {
+            width: 48px; height: 56px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+            color: var(--primary-dk);
+            background: var(--bg);
+            transition: border .2s, background .2s, transform .15s;
+            -webkit-appearance: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .otp-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            transform: scale(1.06);
+        }
+        .otp-box.filled { border-color: var(--primary-lt); background: white; }
+        .otp-box.error  { border-color: var(--error); animation: shake .3s; }
+        .otp-box.success{ border-color: var(--success); background: #f1f8e9; }
+
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-4px)}
+            75%{transform:translateX(4px)}
+        }
+
+        /* ── BUTTONS ──────────────────────────────────────────────────── */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            transition: background .2s, transform .15s;
+            margin-top: 6px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:hover   { background: var(--primary-dk); transform: translateY(-1px); }
+        .btn:active  { transform: translateY(0); }
+        .btn:disabled{ background: var(--primary-lt); cursor: not-allowed; transform: none; }
+
+        /* ── TOAST MESSAGES ───────────────────────────────────────────── */
+        .toast {
+            display: none;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 18px;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.show { display: flex; }
+        .toast.success-toast { background: #e8f5e9; color: var(--success); border: 1px solid #a5d6a7; }
+        .toast.error-toast   { background: #ffebee; color: var(--error);   border: 1px solid #ef9a9a; }
+        .toast.info-toast    { background: #e3f2fd; color: #1565c0;        border: 1px solid #90caf9; }
+
+        /* ── TIMER ────────────────────────────────────────────────────── */
+        .timer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 18px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        #timerDisplay { font-weight: 600; color: var(--primary); }
+        #timerDisplay.urgent { color: var(--error); }
+
+        #resendBtn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            text-decoration: underline;
+            padding: 0;
+            display: none;
+        }
+        #resendBtn:hover { color: var(--primary-dk); }
+
+        /* ── EMAIL DISPLAY (step 2 header) ────────────────────────────── */
+        .email-display {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .email-display span { font-weight: 600; color: var(--primary); }
+        .change-email {
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .change-email:hover { color: var(--primary); }
+
+        /* ── SPINNER ──────────────────────────────────────────────────── */
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin .6s linear infinite;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── SUCCESS STATE ────────────────────────────────────────────── */
+        #successScreen { display: none; text-align: center; padding: 8px 0 16px; }
+        .success-circle {
+            width: 72px; height: 72px;
+            background: #e8f5e9;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 34px;
+            margin: 0 auto 18px;
+            animation: popIn .4s cubic-bezier(.17,.67,.44,1.3);
+        }
+        @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+        #successScreen h2 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--success); margin-bottom: 8px; }
+        #successScreen p  { font-size: 14px; color: var(--muted); }
+
+        /* ── BOTTOM BRAND ─────────────────────────────────────────────── */
+        .brand-footer {
+            margin-top: 24px;
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .brand-footer strong { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="card">
+
+    <!-- CARD TOP BANNER -->
+    <div class="card-top">
+        <div class="shield-icon">&#128274;</div>
+        <h1>OTP Verification</h1>
+        <p>We'll send a 6-digit code to your email</p>
+    </div>
+
+    <div class="card-body">
+
+        <!-- ══ STEP 1 : Enter Email ══════════════════════════════════════ -->
+        <div id="step1">
+            <div id="toast1" class="toast"></div>
+
+            <div class="form-group">
+                <label>Your Email Address</label>
+                <input type="email" id="emailInput"
+                       placeholder="you@gmail.com"
+                       inputmode="email"
+                       autocomplete="email">
+            </div>
+
+            <button class="btn" id="sendBtn" onclick="sendOTP()">
+                <span id="sendBtnText">Send OTP</span>
+                <div class="spinner" id="sendSpinner"></div>
+            </button>
+        </div>
+
+        <!-- ══ STEP 2 : Enter OTP ════════════════════════════════════════ -->
+        <div id="step2">
+            <div id="toast2" class="toast"></div>
+
+            <!-- show which email OTP was sent to -->
+            <div class="email-display">
+                Code sent to <span id="emailDisplay">—</span>
+                <button class="change-email" onclick="goBack()">Change</button>
+            </div>
+
+            <div class="form-group">
+                <label>Enter 6-digit OTP</label>
+                <div class="otp-row">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o1">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o2">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o3">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o4">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o5">
+                    <input class="otp-box" type="text" inputmode="numeric"
+                           maxlength="1" id="o6">
+                </div>
+            </div>
+
+            <button class="btn" id="verifyBtn" onclick="verifyOTP()">
+                <span id="verifyBtnText">Verify OTP</span>
+                <div class="spinner" id="verifySpinner"></div>
+            </button>
+
+            <div class="timer-row">
+                <span>Code expires in <span id="timerDisplay">5:00</span></span>
+                <button id="resendBtn" onclick="resendOTP()">Resend OTP</button>
+            </div>
+        </div>
+
+        <!-- ══ SUCCESS SCREEN ════════════════════════════════════════════ -->
+        <div id="successScreen">
+            <div class="success-circle">&#10003;</div>
+            <h2>Verified!</h2>
+            <p>Your email has been verified successfully.</p>
+        </div>
+
+    </div><!-- /card-body -->
+</div>
+
+<p class="brand-footer">&#128188; <strong>JobPortal</strong> &mdash; Secure Verification</p>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<script>
+    // ── State ────────────────────────────────────────────────────────────
+    let currentEmail = '';
+    let timerInterval = null;
+    let secondsLeft  = 300; // 5 minutes
+
+    // ── OTP box IDs ──────────────────────────────────────────────────────
+    const boxIds = ['o1','o2','o3','o4','o5','o6'];
+
+    // ── Wire up OTP box auto-advance & backspace ─────────────────────────
+    boxIds.forEach((id, idx) => {
+        const box = document.getElementById(id);
+
+        box.addEventListener('input', () => {
+            // Allow digits only
+            box.value = box.value.replace(/\D/g, '').slice(0, 1);
+            if (box.value) {
+                box.classList.add('filled');
+                // Move to next
+                if (idx < 5) document.getElementById(boxIds[idx + 1]).focus();
+                // Auto-verify when all 6 filled
+                if (idx === 5) verifyOTP();
+            }
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && idx > 0) {
+                document.getElementById(boxIds[idx - 1]).focus();
+            }
+        });
+
+        // Handle paste (paste full 6-digit OTP into first box)
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData)
+                            .getData('text').replace(/\D/g, '').slice(0, 6);
+            boxIds.forEach((bid, i) => {
+                const b = document.getElementById(bid);
+                b.value = pasted[i] || '';
+                if (pasted[i]) b.classList.add('filled');
+            });
+            if (pasted.length === 6) verifyOTP();
+        });
+    });
+
+    // ── Toast helper ─────────────────────────────────────────────────────
+    function showToast(stepNum, type, message) {
+        const t = document.getElementById('toast' + stepNum);
+        t.className = 'toast show ' + type + '-toast';
+        const icons = { success:'✅', error:'❌', info:'📧' };
+        t.innerHTML = '<span>' + (icons[type]||'') + '</span><span>' + message + '</span>';
+        if (type !== 'error') {
+            setTimeout(() => { t.className = 'toast'; }, 4000);
+        }
+    }
+    function hideToast(stepNum) {
+        document.getElementById('toast' + stepNum).className = 'toast';
+    }
+
+    // ── Loading state helpers ─────────────────────────────────────────────
+    function setLoading(btnId, spinnerId, textId, loading, label) {
+        const btn = document.getElementById(btnId);
+        btn.disabled = loading;
+        document.getElementById(spinnerId).style.display = loading ? 'block' : 'none';
+        document.getElementById(textId).textContent = loading ? 'Please wait...' : label;
+    }
+
+    // ── STEP 1: Send OTP ─────────────────────────────────────────────────
+    async function sendOTP() {
+        hideToast(1);
+        const email = document.getElementById('emailInput').value.trim();
+
+        if (!email) {
+            showToast(1, 'error', 'Please enter your email address.');
+            document.getElementById('emailInput').focus();
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showToast(1, 'error', 'Please enter a valid email address.');
+            return;
+        }
+
+        setLoading('sendBtn','sendSpinner','sendBtnText', true, 'Send OTP');
+
+        try {
+            const res = await fetch('/otp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                currentEmail = email;
+                goToStep2();
+            } else {
+                showToast(1, 'error', data.message || 'Failed to send OTP. Try again.');
+            }
+        } catch (err) {
+            showToast(1, 'error', 'Network error. Is the server running?');
+        } finally {
+            setLoading('sendBtn','sendSpinner','sendBtnText', false, 'Send OTP');
+        }
+    }
+
+    // ── Switch to Step 2 ─────────────────────────────────────────────────
+    function goToStep2() {
+        document.getElementById('step1').style.display = 'none';
+        document.getElementById('step2').style.display = 'block';
+        document.getElementById('emailDisplay').textContent = currentEmail;
+        clearOTPBoxes();
+        startTimer();
+        showToast(2, 'info', 'OTP sent! Check your email inbox.');
+        setTimeout(() => document.getElementById('o1').focus(), 100);
+    }
+
+    function goBack() {
+        stopTimer();
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('step1').style.display = 'block';
+        hideToast(1);
+    }
+
+    // ── STEP 2: Verify OTP ───────────────────────────────────────────────
+    async function verifyOTP() {
+        hideToast(2);
+        const otp = boxIds.map(id => document.getElementById(id).value).join('');
+
+        if (otp.length < 6) {
+            showToast(2, 'error', 'Please enter all 6 digits.');
+            return;
+        }
+
+        setLoading('verifyBtn','verifySpinner','verifyBtnText', true, 'Verify OTP');
+
+        try {
+            const res = await fetch('/otp/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: currentEmail, otp })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                stopTimer();
+                showSuccessScreen();
+            } else {
+                // shake boxes on error
+                boxIds.forEach(id => {
+                    const b = document.getElementById(id);
+                    b.classList.add('error');
+                    setTimeout(() => b.classList.remove('error'), 400);
+                });
+                showToast(2, 'error', data.message || 'Verification failed.');
+            }
+        } catch (err) {
+            showToast(2, 'error', 'Network error. Is the server running?');
+        } finally {
+            setLoading('verifyBtn','verifySpinner','verifyBtnText', false, 'Verify OTP');
+        }
+    }
+
+    // ── Resend OTP ───────────────────────────────────────────────────────
+    async function resendOTP() {
+        hideToast(2);
+        clearOTPBoxes();
+        document.getElementById('resendBtn').style.display = 'none';
+
+        try {
+            const res = await fetch('/otp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: currentEmail })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                startTimer();
+                showToast(2, 'info', 'New OTP sent to your email!');
+                setTimeout(() => document.getElementById('o1').focus(), 100);
+            } else {
+                showToast(2, 'error', data.message || 'Could not resend OTP.');
+            }
+        } catch (err) {
+            showToast(2, 'error', 'Network error. Try again.');
+        }
+    }
+
+    // ── Countdown Timer ──────────────────────────────────────────────────
+    function startTimer() {
+        stopTimer();
+        secondsLeft = 300;
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            secondsLeft--;
+            updateTimerDisplay();
+            if (secondsLeft <= 0) {
+                stopTimer();
+                document.getElementById('timerDisplay').textContent = 'Expired';
+                document.getElementById('timerDisplay').classList.add('urgent');
+                document.getElementById('resendBtn').style.display = 'inline';
+                showToast(2, 'error', 'OTP expired. Please request a new one.');
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function updateTimerDisplay() {
+        const m = Math.floor(secondsLeft / 60);
+        const s = secondsLeft % 60;
+        const display = document.getElementById('timerDisplay');
+        display.textContent = m + ':' + String(s).padStart(2, '0');
+        display.classList.toggle('urgent', secondsLeft <= 30);
+        // show resend after timer expires only
+        if (secondsLeft > 0) document.getElementById('resendBtn').style.display = 'none';
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+    function clearOTPBoxes() {
+        boxIds.forEach(id => {
+            const b = document.getElementById(id);
+            b.value = '';
+            b.classList.remove('filled','error','success');
+        });
+    }
+
+    function showSuccessScreen() {
+        document.getElementById('step2').style.display = 'none';
+        const ss = document.getElementById('successScreen');
+        ss.style.display = 'block';
+        // Mark boxes green briefly
+        boxIds.forEach(id => document.getElementById(id).classList.add('success'));
+    }
+
+    // ── Allow Enter key on email input ───────────────────────────────────
+    document.getElementById('emailInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') sendOTP();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Register — JobPortal</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        :root {
+            --primary:#5d4037; --primary-dk:#3e2723; --primary-lt:#8d6e63;
+            --accent:#ff8a65; --bg:#faf7f4; --card:#ffffff;
+            --text:#2c1810; --muted:#8a7060; --border:#e8ddd5;
+            --radius:12px;
+        }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+
+        .register-wrapper { display:flex; width:100%; max-width:900px; min-height:580px; border-radius:20px; overflow:hidden; box-shadow:0 16px 48px rgba(93,64,55,.20); }
+
+        /* ── LEFT PANEL (unchanged) ── */
+        .left { flex:1; background:linear-gradient(150deg,var(--primary-dk) 0%,var(--primary) 60%,var(--primary-lt) 100%); color:white; padding:60px 48px; display:flex; flex-direction:column; justify-content:center; position:relative; overflow:hidden; }
+        .left::after { content:''; position:absolute; bottom:-80px;right:-80px; width:250px;height:250px; border-radius:50%; background:rgba(255,255,255,.06); }
+        .left h1 { font-family:'Playfair Display',serif; font-size:32px; line-height:1.2; margin-bottom:16px; position:relative; z-index:1; }
+        .left p { font-size:15px; opacity:.8; line-height:1.65; position:relative; z-index:1; }
+        .left-logo { font-size:48px; margin-bottom:24px; position:relative; z-index:1; }
+        .perk { display:flex; align-items:center; gap:10px; margin-top:16px; font-size:14px; opacity:.85; position:relative; z-index:1; }
+        .perk-dot { width:8px; height:8px; background:var(--accent); border-radius:50%; flex-shrink:0; }
+
+        /* ── RIGHT PANEL ── */
+        .right { width:420px; flex-shrink:0; background:white; padding:48px 44px; display:flex; flex-direction:column; justify-content:center; overflow-y:auto; }
+        .right h2 { font-family:'Playfair Display',serif; font-size:24px; color:var(--primary-dk); margin-bottom:6px; }
+        .right .tagline { font-size:14px; color:var(--muted); margin-bottom:28px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+
+        /* ── STEP INDICATOR ── */
+        .step-indicator { display:flex; align-items:center; gap:0; margin-bottom:28px; }
+        .step-dot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; transition:all .3s; }
+        .step-dot.active   { background:var(--primary); color:white; }
+        .step-dot.done     { background:#4caf50; color:white; }
+        .step-dot.inactive { background:var(--border); color:var(--muted); }
+        .step-line { flex:1; height:2px; background:var(--border); transition:background .3s; }
+        .step-line.done { background:#4caf50; }
+        .step-label { font-size:11px; color:var(--muted); margin-top:4px; }
+
+        /* ── FORM ELEMENTS ── */
+        .form-group { margin-bottom:16px; }
+        .form-group label { display:block; font-size:13px; font-weight:600; color:var(--text); margin-bottom:7px; }
+        .form-group input, .form-group select {
+            width:100%; padding:11px 14px; border:1.5px solid var(--border); border-radius:8px;
+            font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text);
+            background:#faf7f4; transition:border .2s, background .2s; appearance:none;
+        }
+        .form-group input:focus, .form-group select:focus { outline:none; border-color:var(--primary); background:white; }
+
+        .btn-submit { width:100%; padding:13px; background:var(--primary); color:white; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s,transform .15s; margin-top:8px; display:flex; align-items:center; justify-content:center; gap:8px; }
+        .btn-submit:hover { background:var(--primary-dk); transform:translateY(-1px); }
+        .btn-submit:disabled { background:var(--primary-lt); cursor:not-allowed; transform:none; }
+
+        /* ── OTP BOXES ── */
+        .otp-row { display:flex; gap:8px; justify-content:center; margin:8px 0 4px; }
+        .otp-box { width:44px; height:52px; border:2px solid var(--border); border-radius:8px; font-size:20px; font-weight:700; text-align:center; color:var(--primary-dk); background:var(--bg); transition:border .2s,transform .15s; font-family:'DM Sans',sans-serif; }
+        .otp-box:focus { outline:none; border-color:var(--primary); background:white; transform:scale(1.06); }
+        .otp-box.filled { border-color:var(--primary-lt); background:white; }
+        .otp-box.shake  { border-color:#c62828; animation:shake .3s; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+        /* ── TOAST ── */
+        .toast { display:none; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:500; margin-bottom:16px; align-items:center; gap:8px; }
+        .toast.show   { display:flex; }
+        .toast.success { background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7; }
+        .toast.error   { background:#ffebee; color:#c62828; border:1px solid #ef9a9a; }
+        .toast.info    { background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; }
+
+        /* ── TIMER ── */
+        .timer-row { display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:13px; color:var(--muted); }
+        #timerDisplay { font-weight:700; color:var(--primary); }
+        #timerDisplay.urgent { color:#c62828; }
+        #resendBtn { background:none; border:none; color:var(--primary); font-size:13px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; text-decoration:underline; display:none; }
+
+        /* ── SPINNER ── */
+        .spinner { width:15px; height:15px; border:2px solid rgba(255,255,255,.4); border-top-color:white; border-radius:50%; animation:spin .6s linear infinite; display:none; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+
+        /* ── SUCCESS ── */
+        #successStep { display:none; text-align:center; padding:20px 0; }
+        .success-circle { width:68px; height:68px; background:#e8f5e9; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; margin:0 auto 16px; animation:popIn .4s cubic-bezier(.17,.67,.44,1.3); }
+        @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+        #successStep h3 { font-family:'Playfair Display',serif; font-size:22px; color:#2e7d32; margin-bottom:8px; }
+        #successStep p  { font-size:14px; color:var(--muted); margin-bottom:20px; }
+
+        .bottom-link { text-align:center; margin-top:18px; font-size:13px; color:var(--muted); }
+        .bottom-link a { color:var(--primary); font-weight:600; text-decoration:none; }
+        .bottom-link a:hover { text-decoration:underline; }
+
+        /* ── EMAIL CHIP (shown in step 2) ── */
+        .email-chip { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:9px 14px; font-size:13px; color:var(--text); margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+        .email-chip span { font-weight:600; color:var(--primary); }
+        .change-link { font-size:12px; color:var(--muted); cursor:pointer; text-decoration:underline; background:none; border:none; font-family:'DM Sans',sans-serif; }
+        .change-link:hover { color:var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="register-wrapper">
+
+    <!-- ══ LEFT (unchanged) ══════════════════════════════════════════════ -->
+    <div class="left">
+        <div class="left-logo">&#128188;</div>
+        <h1>Join JobPortal Today</h1>
+        <p>Whether you're looking for a job or hiring talent — we've got you covered.</p>
+        <div class="perk"><div class="perk-dot"></div> Free to use for students and employers</div>
+        <div class="perk"><div class="perk-dot"></div> Upload your resume when applying</div>
+        <div class="perk"><div class="perk-dot"></div> Track all your applications in one place</div>
+    </div>
+
+    <!-- ══ RIGHT ═════════════════════════════════════════════════════════ -->
+    <div class="right">
+
+        <!-- STEP INDICATOR -->
+        <div class="step-indicator">
+            <div class="step-dot active" id="dot1">1</div>
+            <div class="step-line" id="line1"></div>
+            <div class="step-dot inactive" id="dot2">2</div>
+            <div class="step-line" id="line2"></div>
+            <div class="step-dot inactive" id="dot3">&#10003;</div>
+        </div>
+
+        <!-- ── STEP 1 : Register Form ─────────────────────────────────── -->
+        <div id="step1">
+            <h2>Create Account</h2>
+            <p class="tagline">Get started in under a minute</p>
+
+            <div id="toast1" class="toast"></div>
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="reg_name" placeholder="Your full name" required>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="reg_email" placeholder="you@email.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="reg_password" placeholder="Min. 6 characters" required>
+            </div>
+            <div class="form-group">
+                <label>I am a...</label>
+                <select id="reg_role" required>
+                    <option value="">Select your role</option>
+                    <option value="STUDENT">&#127891; Student / Job Seeker</option>
+                    <option value="ADMIN">&#128084; Employer / HR</option>
+                </select>
+            </div>
+
+            <button class="btn-submit" id="sendOtpBtn" onclick="sendOTP()">
+                <span id="sendBtnText">Continue &amp; Send OTP</span>
+                <div class="spinner" id="sendSpinner"></div>
+            </button>
+
+            <p class="bottom-link">Already have an account? <a th:href="@{/login}">Sign in</a></p>
+        </div>
+
+        <!-- ── STEP 2 : OTP Verification ─────────────────────────────── -->
+        <div id="step2" style="display:none">
+            <h2>Verify Email</h2>
+            <p class="tagline">Enter the 6-digit code we sent you</p>
+
+            <div id="toast2" class="toast"></div>
+
+            <!-- shows which email OTP was sent to -->
+            <div class="email-chip">
+                Sent to <span id="emailDisplay">—</span>
+                <button class="change-link" onclick="goBack()">Change</button>
+            </div>
+
+            <div class="form-group">
+                <label>Enter OTP</label>
+                <div class="otp-row">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o1">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o2">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o3">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o4">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o5">
+                    <input class="otp-box" type="text" inputmode="numeric" maxlength="1" id="o6">
+                </div>
+            </div>
+
+            <button class="btn-submit" id="verifyBtn" onclick="verifyOTP()">
+                <span id="verifyBtnText">Verify &amp; Create Account</span>
+                <div class="spinner" id="verifySpinner"></div>
+            </button>
+
+            <div class="timer-row">
+                <span>Expires in <span id="timerDisplay">5:00</span></span>
+                <button id="resendBtn" onclick="resendOTP()">Resend OTP</button>
+            </div>
+        </div>
+
+        <!-- ── STEP 3 : Success ───────────────────────────────────────── -->
+        <div id="successStep">
+            <div class="success-circle">&#10003;</div>
+            <h3>Account Created!</h3>
+            <p>Your email is verified. Redirecting to login...</p>
+            <a th:href="@{/login}" class="btn-submit" id="goLoginBtn"
+               style="text-decoration:none;display:flex;align-items:center;justify-content:center;">
+                Go to Login &#8594;
+            </a>
+        </div>
+
+    </div><!-- /right -->
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<script>
+    // ── Stored form data (held in memory until OTP verified) ─────────────
+    let formData = {};
+    let timerInterval = null;
+    let secondsLeft   = 300;
+
+    const boxIds = ['o1','o2','o3','o4','o5','o6'];
+
+    // ── Wire OTP boxes: auto-advance, backspace, paste ───────────────────
+    boxIds.forEach((id, idx) => {
+        const box = document.getElementById(id);
+        box.addEventListener('input', () => {
+            box.value = box.value.replace(/\D/g, '').slice(0,1);
+            if (box.value) {
+                box.classList.add('filled');
+                if (idx < 5) document.getElementById(boxIds[idx+1]).focus();
+                if (idx === 5) verifyOTP();   // auto-submit when last digit entered
+            }
+        });
+        box.addEventListener('keydown', e => {
+            if (e.key === 'Backspace' && !box.value && idx > 0)
+                document.getElementById(boxIds[idx-1]).focus();
+        });
+        box.addEventListener('paste', e => {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData)
+                            .getData('text').replace(/\D/g,'').slice(0,6);
+            boxIds.forEach((bid, i) => {
+                const b = document.getElementById(bid);
+                b.value = pasted[i] || '';
+                if (pasted[i]) b.classList.add('filled');
+            });
+            if (pasted.length === 6) verifyOTP();
+        });
+    });
+
+    // ── Toast helper ─────────────────────────────────────────────────────
+    function showToast(step, type, msg) {
+        const t = document.getElementById('toast' + step);
+        const icons = { success:'✅', error:'❌', info:'📧' };
+        t.className = 'toast show ' + type;
+        t.innerHTML = '<span>' + (icons[type]||'') + '</span><span>' + msg + '</span>';
+        if (type !== 'error') setTimeout(() => t.className = 'toast', 4000);
+    }
+
+    // ── Loading helpers ───────────────────────────────────────────────────
+    function setLoading(btnId, spinnerId, textId, loading, label) {
+        document.getElementById(btnId).disabled = loading;
+        document.getElementById(spinnerId).style.display = loading ? 'block' : 'none';
+        document.getElementById(textId).textContent = loading ? 'Please wait...' : label;
+    }
+
+    // ── STEP 1: Validate form → send OTP ─────────────────────────────────
+    async function sendOTP() {
+        const name     = document.getElementById('reg_name').value.trim();
+        const email    = document.getElementById('reg_email').value.trim();
+        const password = document.getElementById('reg_password').value.trim();
+        const role     = document.getElementById('reg_role').value;
+
+        // Basic validation
+        if (!name)     return showToast(1, 'error', 'Please enter your full name.');
+        if (!email)    return showToast(1, 'error', 'Please enter your email address.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+                       return showToast(1, 'error', 'Please enter a valid email.');
+        if (password.length < 6)
+                       return showToast(1, 'error', 'Password must be at least 6 characters.');
+        if (!role)     return showToast(1, 'error', 'Please select your role.');
+
+        // ✅ Save form data in memory — NOT sent to server yet
+        formData = { name, email, password, role };
+
+        setLoading('sendOtpBtn', 'sendSpinner', 'sendBtnText', true, 'Continue & Send OTP');
+
+        try {
+            const res  = await fetch('/otp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                goToStep2();
+            } else {
+                showToast(1, 'error', data.message || 'Failed to send OTP. Try again.');
+            }
+        } catch (e) {
+            showToast(1, 'error', 'Network error. Is the server running?');
+        } finally {
+            setLoading('sendOtpBtn', 'sendSpinner', 'sendBtnText', false, 'Continue & Send OTP');
+        }
+    }
+
+    // ── Switch to Step 2 ─────────────────────────────────────────────────
+    function goToStep2() {
+        document.getElementById('step1').style.display = 'none';
+        document.getElementById('step2').style.display = 'block';
+        document.getElementById('emailDisplay').textContent = formData.email;
+
+        // Update step indicator
+        document.getElementById('dot1').className = 'step-dot done';
+        document.getElementById('line1').className = 'step-line done';
+        document.getElementById('dot2').className = 'step-dot active';
+
+        clearBoxes();
+        startTimer();
+        showToast(2, 'info', 'OTP sent! Check your email inbox.');
+        setTimeout(() => document.getElementById('o1').focus(), 100);
+    }
+
+    // ── Go back to Step 1 ────────────────────────────────────────────────
+    function goBack() {
+        stopTimer();
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('step1').style.display = 'block';
+        document.getElementById('dot1').className = 'step-dot active';
+        document.getElementById('line1').className = 'step-line';
+        document.getElementById('dot2').className = 'step-dot inactive';
+    }
+
+    // ── STEP 2: Verify OTP → if ok, save user to DB ──────────────────────
+    async function verifyOTP() {
+        const otp = boxIds.map(id => document.getElementById(id).value).join('');
+        if (otp.length < 6) return showToast(2, 'error', 'Please enter all 6 digits.');
+
+        setLoading('verifyBtn', 'verifySpinner', 'verifyBtnText', true, 'Verify & Create Account');
+
+        try {
+            // 1️⃣ Verify OTP first
+            const verifyRes  = await fetch('/otp/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: formData.email, otp })
+            });
+            const verifyData = await verifyRes.json();
+
+            if (!verifyRes.ok) {
+                // Wrong or expired OTP — shake boxes
+                boxIds.forEach(id => {
+                    document.getElementById(id).classList.add('shake');
+                    setTimeout(() => document.getElementById(id).classList.remove('shake'), 400);
+                });
+                showToast(2, 'error', verifyData.message || 'Invalid OTP.');
+                return;
+            }
+
+            // 2️⃣ OTP is correct → now register the user
+            const registerRes  = await fetch('/register/complete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)   // sends name, email, password, role
+            });
+            const registerData = await registerRes.json();
+
+            if (registerRes.ok) {
+                stopTimer();
+                showSuccessScreen();
+            } else {
+                showToast(2, 'error', registerData.message || 'Account creation failed.');
+            }
+
+        } catch (e) {
+            showToast(2, 'error', 'Network error. Please try again.');
+        } finally {
+            setLoading('verifyBtn', 'verifySpinner', 'verifyBtnText', false, 'Verify & Create Account');
+        }
+    }
+
+    // ── Resend OTP ───────────────────────────────────────────────────────
+    async function resendOTP() {
+        clearBoxes();
+        document.getElementById('resendBtn').style.display = 'none';
+        try {
+            const res  = await fetch('/otp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: formData.email })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                startTimer();
+                showToast(2, 'info', 'New OTP sent to your email!');
+                setTimeout(() => document.getElementById('o1').focus(), 100);
+            } else {
+                showToast(2, 'error', data.message || 'Could not resend OTP.');
+            }
+        } catch(e) {
+            showToast(2, 'error', 'Network error.');
+        }
+    }
+
+    // ── Timer ─────────────────────────────────────────────────────────────
+    function startTimer() {
+        stopTimer();
+        secondsLeft = 300;
+        updateTimer();
+        timerInterval = setInterval(() => {
+            secondsLeft--;
+            updateTimer();
+            if (secondsLeft <= 0) {
+                stopTimer();
+                document.getElementById('timerDisplay').textContent = 'Expired';
+                document.getElementById('timerDisplay').classList.add('urgent');
+                document.getElementById('resendBtn').style.display = 'inline';
+                showToast(2, 'error', 'OTP expired. Please resend.');
+            }
+        }, 1000);
+    }
+    function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+    function updateTimer() {
+        const m = Math.floor(secondsLeft / 60);
+        const s = secondsLeft % 60;
+        const el = document.getElementById('timerDisplay');
+        el.textContent = m + ':' + String(s).padStart(2, '0');
+        el.classList.toggle('urgent', secondsLeft <= 30);
+        if (secondsLeft > 0) document.getElementById('resendBtn').style.display = 'none';
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+    function clearBoxes() {
+        boxIds.forEach(id => {
+            const b = document.getElementById(id);
+            b.value = '';
+            b.classList.remove('filled','shake');
+        });
+    }
+
+    function showSuccessScreen() {
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('successStep').style.display = 'block';
+        document.getElementById('dot2').className = 'step-dot done';
+        document.getElementById('line2').className = 'step-line done';
+        document.getElementById('dot3').className = 'step-dot done';
+        // Auto-redirect to login after 2.5 seconds
+        setTimeout(() => window.location.href = '/login', 2500);
+    }
+</script>
+
+<!-- ============================================================
+     JOBPORTAL CHATBOT WIDGET — unchanged, kept as-is
+     ============================================================ -->
+<style>
+  :root {
+    --cb-primary:   #1a56db;
+    --cb-primary-d: #1e429f;
+    --cb-accent:    #f0f4ff;
+    --cb-white:     #ffffff;
+    --cb-text:      #1f2937;
+    --cb-muted:     #6b7280;
+    --cb-border:    #e5e7eb;
+    --cb-radius:    14px;
+    --cb-shadow:    0 8px 30px rgba(26,86,219,.18);
+    --cb-bot-bg:    #f0f4ff;
+    --cb-user-bg:   #1a56db;
+  }
+  #cb-fab { position:fixed; bottom:28px; right:28px; width:58px; height:58px; border-radius:50%; background:var(--cb-primary); border:none; cursor:pointer; box-shadow:var(--cb-shadow); display:flex; align-items:center; justify-content:center; z-index:9998; transition:transform .2s,background .2s; }
+  #cb-fab:hover { background:var(--cb-primary-d); transform:scale(1.08); }
+  #cb-fab svg { width:26px; height:26px; fill:#fff; }
+  #cb-badge { position:absolute; top:-4px; right:-4px; width:18px; height:18px; background:#ef4444; border-radius:50%; font-size:10px; font-weight:700; color:#fff; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  #cb-window { position:fixed; bottom:98px; right:28px; width:360px; max-height:520px; background:var(--cb-white); border-radius:var(--cb-radius); box-shadow:0 12px 40px rgba(0,0,0,.16); display:flex; flex-direction:column; overflow:hidden; z-index:9999; transform:scale(.85) translateY(20px); opacity:0; pointer-events:none; transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s; font-family:'Segoe UI',system-ui,sans-serif; }
+  #cb-window.cb-open { transform:scale(1) translateY(0); opacity:1; pointer-events:all; }
+  #cb-header { background:var(--cb-primary); padding:14px 16px; display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  #cb-avatar { width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  #cb-header-info { flex:1; }
+  #cb-header-info h4 { margin:0; color:#fff; font-size:14px; font-weight:600; }
+  #cb-header-info span { font-size:11px; color:rgba(255,255,255,.75); }
+  #cb-online-dot { width:8px; height:8px; border-radius:50%; background:#4ade80; display:inline-block; margin-right:4px; }
+  #cb-close-btn { background:none; border:none; color:rgba(255,255,255,.8); cursor:pointer; font-size:20px; line-height:1; padding:0 4px; transition:color .15s; }
+  #cb-close-btn:hover { color:#fff; }
+  #cb-messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; background:#f9fafb; }
+  #cb-messages::-webkit-scrollbar { width:4px; }
+  #cb-messages::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:4px; }
+  .cb-msg { display:flex; gap:8px; max-width:88%; animation:cbSlideIn .2s ease; }
+  @keyframes cbSlideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .cb-msg.cb-bot { align-self:flex-start; }
+  .cb-msg.cb-user { align-self:flex-end; flex-direction:row-reverse; }
+  .cb-msg-icon { width:28px; height:28px; border-radius:50%; background:var(--cb-primary); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+  .cb-bubble { padding:9px 13px; border-radius:14px; font-size:13.5px; line-height:1.55; color:var(--cb-text); }
+  .cb-bot .cb-bubble { background:var(--cb-bot-bg); border-bottom-left-radius:4px; }
+  .cb-user .cb-bubble { background:var(--cb-user-bg); color:#fff; border-bottom-right-radius:4px; }
+  .cb-typing .cb-bubble { display:flex; gap:5px; align-items:center; padding:12px 16px; }
+  .cb-dot { width:7px; height:7px; border-radius:50%; background:var(--cb-primary); opacity:.4; animation:cbBounce 1.2s infinite; }
+  .cb-dot:nth-child(2){animation-delay:.2s} .cb-dot:nth-child(3){animation-delay:.4s}
+  @keyframes cbBounce { 0%,80%,100%{transform:translateY(0);opacity:.4} 40%{transform:translateY(-6px);opacity:1} }
+  #cb-quick-btns { padding:6px 12px 0; display:flex; flex-wrap:wrap; gap:6px; background:#f9fafb; }
+  .cb-quick { padding:5px 11px; border:1.5px solid var(--cb-primary); border-radius:20px; background:#fff; color:var(--cb-primary); font-size:12px; cursor:pointer; transition:background .15s,color .15s; white-space:nowrap; }
+  .cb-quick:hover { background:var(--cb-primary); color:#fff; }
+  #cb-input-bar { display:flex; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--cb-border); background:#fff; flex-shrink:0; }
+  #cb-input { flex:1; border:1.5px solid var(--cb-border); border-radius:22px; padding:8px 14px; font-size:13.5px; outline:none; color:var(--cb-text); transition:border-color .15s; font-family:inherit; }
+  #cb-input:focus { border-color:var(--cb-primary); }
+  #cb-send { width:38px; height:38px; border-radius:50%; border:none; background:var(--cb-primary); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .15s,transform .1s; }
+  #cb-send:hover { background:var(--cb-primary-d); }
+  #cb-send:active { transform:scale(.92); }
+  #cb-send svg { width:16px; height:16px; fill:#fff; }
+  @media(max-width:420px) { #cb-window{width:calc(100vw - 24px);right:12px;bottom:82px} #cb-fab{right:16px;bottom:16px} }
+</style>
+<button id="cb-fab" onclick="cbToggle()" aria-label="Open Chatbot">
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 2H4C2.9 2 2 2.9 2 4v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 10H6V9h12v3zm0-4H6V5h12v3z"/></svg>
+  <span id="cb-badge">1</span>
+</button>
+<div id="cb-window" role="dialog" aria-label="JobPortal Assistant">
+  <div id="cb-header">
+    <div id="cb-avatar">🤖</div>
+    <div id="cb-header-info"><h4>JobPortal Assistant</h4><span><span id="cb-online-dot"></span>Online • Ready to help</span></div>
+    <button id="cb-close-btn" onclick="cbToggle()" aria-label="Close chat">✕</button>
+  </div>
+  <div id="cb-messages"></div>
+  <div id="cb-quick-btns">
+    <button class="cb-quick" onclick="cbQuick('Find Jobs')">🔍 Find Jobs</button>
+    <button class="cb-quick" onclick="cbQuick('How to Apply')">📝 How to Apply</button>
+    <button class="cb-quick" onclick="cbQuick('Register')">✅ Register</button>
+    <button class="cb-quick" onclick="cbQuick('Track Application')">📋 My Applications</button>
+    <button class="cb-quick" onclick="cbQuick('Post a Job')">🏢 Post a Job</button>
+    <button class="cb-quick" onclick="cbQuick('Contact Support')">📞 Support</button>
+  </div>
+  <div id="cb-input-bar">
+    <input id="cb-input" type="text" placeholder="Ask me anything…" onkeydown="if(event.key==='Enter') cbSend()" maxlength="300"/>
+    <button id="cb-send" onclick="cbSend()" aria-label="Send"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  let isOpen=false;
+  const win=document.getElementById("cb-window"),msgs=document.getElementById("cb-messages"),input=document.getElementById("cb-input"),badge=document.getElementById("cb-badge");
+  window.cbToggle=function(){isOpen=!isOpen;win.classList.toggle("cb-open",isOpen);badge.style.display="none";if(isOpen)setTimeout(()=>input.focus(),280);};
+  window.cbSend=function(){const text=input.value.trim();if(!text)return;input.value="";cbDispatch(text);};
+  window.cbQuick=function(text){cbDispatch(text);};
+  function cbDispatch(text){appendMsg("user",text);showTyping();fetch("/chatbot/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}).then(function(res){if(!res.ok)throw new Error("Server error "+res.status);return res.json();}).then(function(data){removeTyping();appendMsg("bot",data.reply||"Sorry, I could not get a response.");}).catch(function(){removeTyping();appendMsg("bot","⚠️ I'm having trouble connecting right now. Please try again in a moment or contact support.");});}
+  function appendMsg(role,html){const wrap=document.createElement("div");wrap.className="cb-msg cb-"+role;if(role==="bot"){const icon=document.createElement("div");icon.className="cb-msg-icon";icon.textContent="🤖";wrap.appendChild(icon);}const bubble=document.createElement("div");bubble.className="cb-bubble";bubble.innerHTML=html;wrap.appendChild(bubble);msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;}
+  function showTyping(){const wrap=document.createElement("div");wrap.className="cb-msg cb-bot cb-typing";wrap.id="cb-typing-indicator";const icon=document.createElement("div");icon.className="cb-msg-icon";icon.textContent="🤖";wrap.appendChild(icon);const bubble=document.createElement("div");bubble.className="cb-bubble";for(let i=0;i<3;i++){const dot=document.createElement("span");dot.className="cb-dot";bubble.appendChild(dot);}wrap.appendChild(bubble);msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;}
+  function removeTyping(){const el=document.getElementById("cb-typing-indicator");if(el)el.remove();}
+  window.addEventListener("DOMContentLoaded",function(){appendMsg("bot","👋 Hi there! I'm your <b>JobPortal Assistant</b>.<br>I can help you find jobs, apply, manage your account, and more.<br>What would you like to do today?");});
+})();
+</script>
+<!-- END CHATBOT WIDGET -->
+
+</body>
+</html>

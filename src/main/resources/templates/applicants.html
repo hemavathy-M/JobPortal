@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Applicants — JobPortal</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --primary:#5d4037; --primary-dk:#3e2723; --primary-lt:#8d6e63;
+            --bg:#faf7f4; --card:#ffffff;
+            --text:#2c1810; --muted:#8a7060; --border:#e8ddd5;
+            --radius:12px;
+        }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); }
+
+        nav { background:var(--primary); padding:0 40px; height:64px; display:flex; align-items:center; justify-content:space-between; }
+        .nav-brand { color:#fff; font-size:22px; }
+        .nav-links a { color:white; text-decoration:none; margin-left:10px; }
+
+        .container { max-width:900px; margin:40px auto; }
+
+        .applicant-card {
+            background:white;
+            padding:20px;
+            border:1px solid var(--border);
+            border-radius:10px;
+            margin-bottom:15px;
+        }
+
+        .btn {
+            padding:6px 12px;
+            border-radius:6px;
+            text-decoration:none;
+            font-size:12px;
+            margin-right:6px;
+        }
+
+        .select-btn { background:green; color:white; }
+        .reject-btn { background:red; color:white; }
+
+        .status { font-weight:bold; margin-top:8px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <span class="nav-brand">💼 JobPortal</span>
+    <div class="nav-links">
+        <a th:href="@{/dashboard}">Dashboard</a>
+        <a th:href="@{/logout}">Logout</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h2 style="margin-bottom:20px;">Applicants</h2>
+
+    <div th:if="${#lists.isEmpty(applicants)}">
+        <p>No applications yet.</p>
+    </div>
+
+    <div th:each="applicant : ${applicants}" class="applicant-card">
+
+        <!-- NAME -->
+        <p><b>Name:</b> <span th:text="${applicant.applicantName}"></span></p>
+
+        <!-- EMAIL -->
+        <p><b>Email:</b> <span th:text="${applicant.applicantEmail}"></span></p>
+
+        <!-- COVER LETTER -->
+        <p><b>Cover Letter:</b> <span th:text="${applicant.coverLetter}"></span></p>
+
+        <!-- RESUME -->
+        <p>
+            <a th:if="${applicant.resumePath != null}"
+               th:href="@{'/resumes/' + ${applicant.resumePath}}">
+                View Resume
+            </a>
+        </p>
+
+        <!-- STATUS BADGE -->
+        <div class="status">
+            <span th:if="${applicant.status == 'SELECTED'}" style="color:green;">✔ Selected</span>
+            <span th:if="${applicant.status == 'REJECTED'}" style="color:red;">✘ Rejected</span>
+            <span th:if="${applicant.status == null or applicant.status == 'PENDING'}" style="color:orange;">⏳ Pending</span>
+        </div>
+
+        <!-- SELECT / REJECT BUTTONS -->
+        <div style="margin-top:10px;">
+            <a th:href="@{/update-status/{id}/SELECTED(id=${applicant.id}, jobId=${jobId})}"
+               class="btn select-btn">Select</a>
+
+            <a th:href="@{/update-status/{id}/REJECTED(id=${applicant.id}, jobId=${jobId})}"
+               class="btn reject-btn">Reject</a>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
